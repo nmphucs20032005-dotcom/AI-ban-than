@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mây ☁️ — Người bạn AI</title>
+  <title>PHUCS — Người bạn AI</title>
+  <meta name="description" content="PHUCS - người bạn AI luôn sẵn sàng tám chuyện cùng cậu" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='50' fill='%237fb3a6'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>P</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #f6f4ef;
@@ -17,48 +19,73 @@
       --text: #3d4441;
       --muted: #8a918d;
       --border: #e7e2d8;
+      --code: #ebe6db;
+    }
+    body.dark {
+      --bg: #1f2422;
+      --card: #272d2a;
+      --primary: #7fb3a6;
+      --primary-dark: #94c4b8;
+      --user: #35504a;
+      --bot: #333a36;
+      --text: #e4e8e5;
+      --muted: #9aa39e;
+      --border: #3a423e;
+      --code: #1c201e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: "Nunito", system-ui, sans-serif;
-      background: radial-gradient(circle at 20% 0%, #eaf3ef 0%, var(--bg) 50%);
+      background: var(--bg);
       color: var(--text);
       height: 100dvh;
       display: flex;
       justify-content: center;
       align-items: center;
       padding: 16px;
+      transition: background 0.3s, color 0.3s;
     }
     .app {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
       height: 100%;
-      max-height: 760px;
+      max-height: 800px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 24px;
-      box-shadow: 0 10px 40px rgba(90, 110, 100, 0.12);
+      box-shadow: 0 10px 40px rgba(60, 80, 70, 0.12);
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    }
+    @media (max-width: 600px) {
+      body { padding: 0; }
+      .app { border-radius: 0; max-height: none; border: none; }
     }
     header {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 16px 20px;
+      padding: 14px 18px;
       border-bottom: 1px solid var(--border);
     }
     .avatar {
-      width: 44px; height: 44px;
+      width: 44px; height: 44px; flex-shrink: 0;
       border-radius: 50%;
-      background: linear-gradient(135deg, #cfe5de, #f3e6cf);
+      background: linear-gradient(135deg, #7fb3a6, #b9d3a8);
+      color: white; font-weight: 800; font-size: 20px;
       display: grid; place-items: center;
-      font-size: 24px;
     }
-    header h1 { font-size: 18px; font-weight: 700; }
+    .title { flex: 1; min-width: 0; }
+    header h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; }
     header p { font-size: 13px; color: var(--muted); }
     .dot { display: inline-block; width: 8px; height: 8px; background: #8bcf9f; border-radius: 50%; margin-right: 4px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text); font-size: 17px; cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--bot); }
     #messages {
       flex: 1;
       overflow-y: auto;
@@ -66,21 +93,46 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      scroll-behavior: smooth;
+    }
+    .row { display: flex; gap: 8px; align-items: flex-end; animation: pop 0.2s ease-out; }
+    .row.user { justify-content: flex-end; }
+    .row .mini {
+      width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%;
+      background: linear-gradient(135deg, #7fb3a6, #b9d3a8);
+      color: white; font-size: 13px; font-weight: 800;
+      display: grid; place-items: center;
     }
     .msg {
       max-width: 80%;
       padding: 10px 14px;
       border-radius: 18px;
-      line-height: 1.5;
+      line-height: 1.55;
       font-size: 15px;
-      white-space: pre-wrap;
       word-wrap: break-word;
-      animation: pop 0.2s ease-out;
+      position: relative;
     }
-    .msg.user { align-self: flex-end; background: var(--user); border-bottom-right-radius: 6px; }
-    .msg.model { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 6px; }
-    .msg.error { align-self: center; background: #fbe9e4; color: #a35a48; font-size: 13px; }
+    .user .msg { background: var(--user); border-bottom-right-radius: 6px; white-space: pre-wrap; }
+    .model .msg { background: var(--bot); border-bottom-left-radius: 6px; }
+    .msg p + p, .msg ul, .msg ol, .msg pre { margin-top: 6px; }
+    .msg ul, .msg ol { padding-left: 20px; }
+    .msg code { background: var(--code); padding: 1px 5px; border-radius: 5px; font-size: 13.5px; }
+    .msg pre { background: var(--code); padding: 10px; border-radius: 10px; overflow-x: auto; }
+    .msg pre code { background: none; padding: 0; }
+    .msg a { color: var(--primary-dark); }
+    .copy {
+      position: absolute; right: -32px; bottom: 2px;
+      border: none; background: none; cursor: pointer; font-size: 14px;
+      opacity: 0; transition: opacity 0.2s; color: var(--muted);
+    }
+    .row.model:hover .copy { opacity: 1; }
+    .error-msg {
+      align-self: center; background: #fbe9e4; color: #a35a48;
+      font-size: 13px; padding: 8px 12px; border-radius: 12px; text-align: center;
+    }
+    .error-msg button {
+      margin-left: 6px; font: inherit; font-size: 12px; cursor: pointer;
+      border: 1px solid #d9a99b; background: white; color: #a35a48; border-radius: 8px; padding: 2px 8px;
+    }
     @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .typing span {
       display: inline-block; width: 7px; height: 7px; margin: 0 2px;
@@ -99,7 +151,7 @@
     }
     .suggestions button:hover { background: var(--user); }
     form {
-      display: flex; gap: 8px;
+      display: flex; gap: 8px; align-items: flex-end;
       padding: 12px 16px 16px;
       border-top: 1px solid var(--border);
     }
@@ -108,25 +160,28 @@
       font: inherit; font-size: 15px; color: var(--text);
       background: var(--bg);
       border: 1px solid var(--border); border-radius: 16px;
-      padding: 10px 14px; max-height: 120px; outline: none;
+      padding: 10px 14px; max-height: 140px; outline: none;
     }
     textarea:focus { border-color: var(--primary); }
-    form button {
-      width: 46px; border: none; border-radius: 16px;
+    #send {
+      width: 46px; height: 44px; border: none; border-radius: 16px;
       background: var(--primary); color: white; font-size: 18px; cursor: pointer;
     }
-    form button:hover { background: var(--primary-dark); }
-    form button:disabled { opacity: 0.5; cursor: default; }
+    #send:hover { background: var(--primary-dark); }
+    #send:disabled { opacity: 0.5; cursor: default; }
+    .footer { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 8px; }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
-      <div class="avatar">☁️</div>
-      <div>
-        <h1>Mây</h1>
+      <div class="avatar">P</div>
+      <div class="title">
+        <h1>PHUCS</h1>
         <p><span class="dot"></span>Người bạn AI luôn sẵn sàng tám chuyện</p>
       </div>
+      <button class="icon-btn" id="themeBtn" title="Đổi giao diện sáng/tối">🌙</button>
+      <button class="icon-btn" id="newBtn" title="Cuộc trò chuyện mới">🗑️</button>
     </header>
 
     <div id="messages"></div>
@@ -135,33 +190,128 @@
       <button>Hôm nay tớ hơi buồn 😔</button>
       <button>Kể chuyện cười đi!</button>
       <button>Gợi ý tối nay làm gì?</button>
+      <button>Giải thích AI là gì cho dễ hiểu</button>
     </div>
 
     <form id="form">
-      <textarea id="input" rows="1" placeholder="Nhắn gì đó cho Mây..." maxlength="2000"></textarea>
+      <textarea id="input" rows="1" placeholder="Nhắn gì đó cho PHUCS..." maxlength="2000"></textarea>
       <button type="submit" id="send" aria-label="Gửi">➤</button>
     </form>
+    <div class="footer">PHUCS có thể nhầm lẫn — đừng tin 100% nha 😉</div>
   </div>
 
   <script>
+    const STORAGE_KEY = "phucs-chat";
+    const GREETING = "Hế lô cậu! Tớ là **PHUCS** 👋 Hôm nay của cậu thế nào, kể tớ nghe với! 😊";
     const messagesEl = document.getElementById("messages");
     const form = document.getElementById("form");
     const input = document.getElementById("input");
     const sendBtn = document.getElementById("send");
     const suggestions = document.getElementById("suggestions");
-    const history = [];
+    let history = [];
 
-    function addMessage(role, text) {
-      const div = document.createElement("div");
-      div.className = "msg " + role;
-      div.textContent = text;
-      messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-      return div;
+    // ---- Markdown đơn giản (an toàn: escape HTML trước) ----
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function inline(s) {
+      return s
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    }
+    function renderMarkdown(text) {
+      const parts = escapeHtml(text).split(/```(?:\w*)\n?([\s\S]*?)```/g);
+      let html = "";
+      parts.forEach((part, i) => {
+        if (i % 2 === 1) { html += "<pre><code>" + part + "</code></pre>"; return; }
+        const lines = part.split("\n");
+        let list = null;
+        let para = [];
+        const flushPara = () => { if (para.length) { html += "<p>" + inline(para.join("<br>")) + "</p>"; para = []; } };
+        const flushList = () => { if (list) { html += `</${list}>`; list = null; } };
+        for (const line of lines) {
+          const ul = line.match(/^\s*[-*•]\s+(.*)/);
+          const ol = line.match(/^\s*\d+[.)]\s+(.*)/);
+          if (ul || ol) {
+            flushPara();
+            const type = ul ? "ul" : "ol";
+            if (list !== type) { flushList(); html += `<${type}>`; list = type; }
+            html += "<li>" + inline((ul || ol)[1]) + "</li>";
+          } else if (line.trim() === "") {
+            flushPara(); flushList();
+          } else {
+            flushList();
+            const h = line.match(/^#{1,6}\s+(.*)/);
+            para.push(h ? "<strong>" + h[1] + "</strong>" : line);
+          }
+        }
+        flushPara(); flushList();
+      });
+      return html;
     }
 
-    addMessage("model", "Hế lô cậu! Tớ là Mây ☁️ Hôm nay của cậu thế nào, kể tớ nghe với! 😊");
+    // ---- Hiển thị tin nhắn ----
+    function scrollDown() { messagesEl.scrollTop = messagesEl.scrollHeight; }
 
+    function addMessage(role, text) {
+      const row = document.createElement("div");
+      row.className = "row " + role;
+      const bubble = document.createElement("div");
+      bubble.className = "msg";
+      if (role === "model") {
+        const mini = document.createElement("div");
+        mini.className = "mini"; mini.textContent = "P";
+        row.appendChild(mini);
+        bubble.innerHTML = renderMarkdown(text);
+        const copy = document.createElement("button");
+        copy.className = "copy"; copy.title = "Sao chép"; copy.textContent = "📋";
+        copy.onclick = () => { navigator.clipboard.writeText(text); copy.textContent = "✅"; setTimeout(() => (copy.textContent = "📋"), 1200); };
+        bubble.appendChild(copy);
+      } else {
+        bubble.textContent = text;
+      }
+      row.appendChild(bubble);
+      messagesEl.appendChild(row);
+      scrollDown();
+      return row;
+    }
+
+    function addTyping() {
+      const row = document.createElement("div");
+      row.className = "row model";
+      row.innerHTML = '<div class="mini">P</div><div class="msg"><span class="typing"><span></span><span></span><span></span></span></div>';
+      messagesEl.appendChild(row);
+      scrollDown();
+      return row;
+    }
+
+    function addError(text, retryText) {
+      const div = document.createElement("div");
+      div.className = "error-msg";
+      div.textContent = "⚠️ " + text;
+      if (retryText) {
+        const b = document.createElement("button");
+        b.textContent = "Thử lại";
+        b.onclick = () => { div.remove(); send(retryText); };
+        div.appendChild(b);
+      }
+      messagesEl.appendChild(div);
+      scrollDown();
+    }
+
+    // ---- Lưu lịch sử trên trình duyệt ----
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-50))); }
+    function load() {
+      try { history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { history = []; }
+      messagesEl.innerHTML = "";
+      addMessage("model", GREETING);
+      history.forEach((m) => addMessage(m.role, m.text));
+      suggestions.style.display = history.length ? "none" : "flex";
+    }
+
+    // ---- Gửi tin nhắn ----
     async function send(text) {
       text = text.trim();
       if (!text || sendBtn.disabled) return;
@@ -171,9 +321,7 @@
       input.value = "";
       input.style.height = "auto";
       sendBtn.disabled = true;
-
-      const typing = addMessage("model", "");
-      typing.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+      const typing = addTyping();
 
       try {
         const res = await fetch("/api/chat", {
@@ -181,15 +329,19 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ messages: history }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         typing.remove();
-        if (!res.ok) throw new Error(data.error || "Lỗi không xác định");
+        if (!res.ok) throw new Error(data.error || "Lỗi máy chủ (" + res.status + ")");
         addMessage("model", data.reply);
         history.push({ role: "model", text: data.reply });
+        save();
       } catch (err) {
         typing.remove();
         history.pop();
-        addMessage("error", "⚠️ " + err.message);
+        // Bỏ bong bóng tin nhắn vừa gửi để bấm "Thử lại" không bị trùng
+        const rows = messagesEl.querySelectorAll(".row.user");
+        rows[rows.length - 1]?.remove();
+        addError(err.message, text);
       } finally {
         sendBtn.disabled = false;
         input.focus();
@@ -198,7 +350,7 @@
 
     form.addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
     input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value); }
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }
     });
     input.addEventListener("input", () => {
       input.style.height = "auto";
@@ -207,6 +359,22 @@
     suggestions.querySelectorAll("button").forEach((b) =>
       b.addEventListener("click", () => send(b.textContent))
     );
+
+    document.getElementById("newBtn").onclick = () => {
+      if (history.length && !confirm("Xoá cuộc trò chuyện này và bắt đầu lại?")) return;
+      history = []; save(); load();
+    };
+
+    const themeBtn = document.getElementById("themeBtn");
+    function applyTheme(dark) {
+      document.body.classList.toggle("dark", dark);
+      themeBtn.textContent = dark ? "☀️" : "🌙";
+      localStorage.setItem("phucs-theme", dark ? "dark" : "light");
+    }
+    themeBtn.onclick = () => applyTheme(!document.body.classList.contains("dark"));
+    applyTheme(localStorage.getItem("phucs-theme") === "dark");
+
+    load();
   </script>
 </body>
 </html>
