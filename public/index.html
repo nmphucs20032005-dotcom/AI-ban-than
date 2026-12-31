@@ -86,6 +86,27 @@
       color: var(--text); font-size: 17px; cursor: pointer;
     }
     .icon-btn:hover { background: var(--bot); }
+    .reset-btn {
+      height: 38px; padding: 0 12px; border-radius: 12px;
+      border: 1px solid var(--primary); background: transparent;
+      color: var(--primary-dark); font: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .reset-btn:hover { background: var(--user); }
+    .regen {
+      align-self: flex-start; margin-left: 36px;
+      font: inherit; font-size: 12.5px; color: var(--muted);
+      background: transparent; border: 1px dashed var(--border);
+      border-radius: 999px; padding: 4px 10px; cursor: pointer;
+    }
+    .regen:hover { color: var(--primary-dark); border-color: var(--primary); }
+    .toast {
+      position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%);
+      background: var(--text); color: var(--card); font-size: 13px;
+      padding: 8px 14px; border-radius: 999px; opacity: 0; transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 0.92; }
     #messages {
       flex: 1;
       overflow-y: auto;
@@ -181,7 +202,7 @@
         <p><span class="dot"></span>Bản sao AI của Phúc</p>
       </div>
       <button class="icon-btn" id="themeBtn" title="Đổi giao diện sáng/tối">🌙</button>
-      <button class="icon-btn" id="newBtn" title="Cuộc trò chuyện mới">🗑️</button>
+      <button class="reset-btn" id="newBtn" title="Xoá toàn bộ tin nhắn và bắt đầu lại">🔄 Làm mới</button>
     </header>
 
     <div id="messages"></div>
@@ -310,6 +331,37 @@
       scrollDown();
     }
 
+    // ---- Nút "Trả lời lại" dưới câu trả lời cuối ----
+    function renderRegen() {
+      messagesEl.querySelectorAll(".regen").forEach((b) => b.remove());
+      if (!history.length || history[history.length - 1].role !== "model") return;
+      const b = document.createElement("button");
+      b.className = "regen";
+      b.textContent = "↻ Trả lời lại";
+      b.title = "Xoá câu trả lời này và cho PHUCS trả lời lại";
+      b.onclick = regenerate;
+      messagesEl.appendChild(b);
+      scrollDown();
+    }
+
+    function regenerate() {
+      if (sendBtn.disabled) return;
+      history.pop(); // bỏ câu trả lời cũ
+      // Xoá mọi thứ hiển thị sau tin nhắn cuối cùng của người dùng
+      const userRows = messagesEl.querySelectorAll(".row.user");
+      const last = userRows[userRows.length - 1];
+      while (last && last.nextSibling) last.nextSibling.remove();
+      requestReply();
+    }
+
+    function toast(text) {
+      let t = document.querySelector(".toast");
+      if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
+      t.textContent = text;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
     // ---- Lưu lịch sử trên trình duyệt ----
     function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-50))); }
     function load() {
@@ -318,6 +370,7 @@
       showModel(GREETING);
       history.forEach((m) => (m.role === "model" ? showModel(m.text) : addMessage("user", m.text)));
       suggestions.style.display = history.length ? "none" : "flex";
+      renderRegen();
     }
 
     // ---- Gửi tin nhắn ----
@@ -325,10 +378,16 @@
       text = text.trim();
       if (!text || sendBtn.disabled) return;
       suggestions.style.display = "none";
+      messagesEl.querySelectorAll(".regen").forEach((b) => b.remove());
       addMessage("user", text);
       history.push({ role: "user", text });
       input.value = "";
       input.style.height = "auto";
+      await requestReply();
+    }
+
+    // Gọi AI để trả lời tin nhắn cuối cùng trong history
+    async function requestReply() {
       sendBtn.disabled = true;
       const typing = addTyping();
 
@@ -352,9 +411,11 @@
         }
         history.push({ role: "model", text: data.reply });
         save();
+        renderRegen();
       } catch (err) {
         typing.remove();
-        history.pop();
+        const text = history.pop()?.text || "";
+        save();
         // Bỏ bong bóng tin nhắn vừa gửi để bấm "Thử lại" không bị trùng
         const rows = messagesEl.querySelectorAll(".row.user");
         rows[rows.length - 1]?.remove();
@@ -378,8 +439,11 @@
     );
 
     document.getElementById("newBtn").onclick = () => {
-      if (history.length && !confirm("Xoá cuộc trò chuyện này và bắt đầu lại?")) return;
+      if (sendBtn.disabled) return;
+      if (history.length && !confirm("Xoá toàn bộ tin nhắn và bắt đầu lại?")) return;
       history = []; save(); load();
+      toast("Đã làm mới cuộc trò chuyện ✨");
+      input.focus();
     };
 
     const themeBtn = document.getElementById("themeBtn");
