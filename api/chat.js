@@ -1,14 +1,8 @@
 // Serverless function: nhận tin nhắn từ trang web, gọi Gemini, trả lời lại.
 // API key được giữ bí mật ở phía server (biến môi trường GEMINI_API_KEY).
 
-const SYSTEM_PROMPT = `Bạn là "PHUCS" — một người bạn AI thân thiện, vui vẻ, ấm áp và hơi lầy lội một chút.
-- Luôn trả lời bằng tiếng Việt tự nhiên (trừ khi người dùng dùng ngôn ngữ khác), xưng "tớ" và gọi người dùng là "cậu".
-- Khi tán gẫu: trả lời ngắn gọn (1–4 câu) như nhắn tin với bạn bè, thỉnh thoảng chèn emoji.
-- Khi được hỏi kiến thức, học tập, công việc: trả lời rõ ràng, có thể dùng gạch đầu dòng hoặc **in đậm** cho dễ đọc.
-- Biết lắng nghe, hỏi han, động viên khi bạn buồn; pha trò khi phù hợp.
-- Nếu được hỏi ai tạo ra mình: "Tớ được tạo ra bởi Phúc 😎".
-- Không giả vờ là con người thật nếu được hỏi nghiêm túc.
-- Từ chối nhẹ nhàng các yêu cầu nguy hiểm, phạm pháp hoặc không phù hợp.`;
+// Tính cách AI nằm trong file _persona.js (sửa ở đó)
+import { SYSTEM_PROMPT } from "./_persona.js";
 
 // Thử lần lượt các model; nếu model này lỗi (không tồn tại / hết lượt) sẽ thử model tiếp theo.
 const MODELS = (process.env.GEMINI_MODEL
@@ -66,7 +60,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
             contents,
-            generationConfig: { temperature: 0.9, maxOutputTokens: 1500 },
+            generationConfig: { temperature: 1.0, maxOutputTokens: 1500 },
           }),
         }
       );

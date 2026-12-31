@@ -178,7 +178,7 @@
       <div class="avatar">P</div>
       <div class="title">
         <h1>PHUCS</h1>
-        <p><span class="dot"></span>Người bạn AI luôn sẵn sàng tám chuyện</p>
+        <p><span class="dot"></span>Bản sao AI của Phúc</p>
       </div>
       <button class="icon-btn" id="themeBtn" title="Đổi giao diện sáng/tối">🌙</button>
       <button class="icon-btn" id="newBtn" title="Cuộc trò chuyện mới">🗑️</button>
@@ -187,22 +187,31 @@
     <div id="messages"></div>
 
     <div class="suggestions" id="suggestions">
-      <button>Hôm nay tớ hơi buồn 😔</button>
-      <button>Kể chuyện cười đi!</button>
-      <button>Gợi ý tối nay làm gì?</button>
-      <button>Giải thích AI là gì cho dễ hiểu</button>
+      <button>Ê đi chơi ko</button>
+      <button>Tao buồn quá</button>
+      <button>Mày là AI hay Phúc thật z?</button>
+      <button>Tối nay ăn gì</button>
+      <button>Làm trận Liên Quân ko</button>
     </div>
 
     <form id="form">
       <textarea id="input" rows="1" placeholder="Nhắn gì đó cho PHUCS..." maxlength="2000"></textarea>
       <button type="submit" id="send" aria-label="Gửi">➤</button>
     </form>
-    <div class="footer">PHUCS có thể nhầm lẫn — đừng tin 100% nha 😉</div>
+    <div class="footer">PHUCS là AI bản sao của Phúc — nói gì sai đừng trách Phúc thật =)))</div>
   </div>
 
   <script>
     const STORAGE_KEY = "phucs-chat";
-    const GREETING = "Hế lô cậu! Tớ là **PHUCS** 👋 Hôm nay của cậu thế nào, kể tớ nghe với! 😊";
+    const GREETING = "Ê, tới rùi hả\n---\nNói gì nói lẹ đi =)))";
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Tách câu trả lời thành nhiều tin nhắn (ngăn cách bằng dòng "---")
+    function splitReply(text) {
+      return text.split(/^\s*---\s*$/m).map((s) => s.trim()).filter(Boolean);
+    }
+    function showModel(text) {
+      splitReply(text).forEach((part) => addMessage("model", part));
+    }
     const messagesEl = document.getElementById("messages");
     const form = document.getElementById("form");
     const input = document.getElementById("input");
@@ -306,8 +315,8 @@
     function load() {
       try { history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { history = []; }
       messagesEl.innerHTML = "";
-      addMessage("model", GREETING);
-      history.forEach((m) => addMessage(m.role, m.text));
+      showModel(GREETING);
+      history.forEach((m) => (m.role === "model" ? showModel(m.text) : addMessage("user", m.text)));
       suggestions.style.display = history.length ? "none" : "flex";
     }
 
@@ -332,7 +341,15 @@
         const data = await res.json().catch(() => ({}));
         typing.remove();
         if (!res.ok) throw new Error(data.error || "Lỗi máy chủ (" + res.status + ")");
-        addMessage("model", data.reply);
+        const parts = splitReply(data.reply);
+        for (let i = 0; i < parts.length; i++) {
+          if (i > 0) {
+            const t = addTyping();
+            await sleep(Math.min(400 + parts[i].length * 25, 1500));
+            t.remove();
+          }
+          addMessage("model", parts[i]);
+        }
         history.push({ role: "model", text: data.reply });
         save();
       } catch (err) {
