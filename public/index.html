@@ -93,6 +93,11 @@
       cursor: pointer; white-space: nowrap;
     }
     .reset-btn:hover { background: var(--user); }
+    @media (max-width: 420px) {
+      header { gap: 8px; padding: 12px; }
+      .reset-btn { font-size: 0; padding: 0 10px; }
+      .reset-btn::before { content: "🔄"; font-size: 16px; }
+    }
     .regen {
       align-self: flex-start; margin-left: 36px;
       font: inherit; font-size: 12.5px; color: var(--muted);
@@ -191,6 +196,30 @@
     #send:hover { background: var(--primary-dark); }
     #send:disabled { opacity: 0.5; cursor: default; }
     .footer { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 8px; }
+    .app { position: relative; }
+    .login {
+      position: absolute; inset: 0; background: var(--card);
+      display: none; align-items: center; justify-content: center; padding: 24px; z-index: 5;
+    }
+    .login.show { display: flex; }
+    .login-card { width: 100%; max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .avatar.big { width: 72px; height: 72px; font-size: 34px; margin-bottom: 4px; }
+    .login-card h2 { font-size: 24px; font-weight: 800; letter-spacing: 1px; }
+    .login-sub { color: var(--muted); font-size: 14px; margin-bottom: 8px; text-align: center; }
+    .login-card input {
+      width: 100%; font: inherit; font-size: 15px; color: var(--text);
+      background: var(--bg); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; outline: none;
+    }
+    .login-card input:focus { border-color: var(--primary); }
+    #loginBtn {
+      width: 100%; font: inherit; font-size: 15px; font-weight: 700; color: white;
+      background: var(--primary); border: none; border-radius: 14px; padding: 12px; cursor: pointer; margin-top: 4px;
+    }
+    #loginBtn:hover { background: var(--primary-dark); }
+    #loginBtn:disabled { opacity: 0.6; }
+    .login-error { color: #c0604a; font-size: 13px; min-height: 18px; text-align: center; }
+    .login-note { color: var(--muted); font-size: 12px; text-align: center; line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -199,10 +228,11 @@
       <div class="avatar">P</div>
       <div class="title">
         <h1>PHUCS</h1>
-        <p><span class="dot"></span>Bản sao AI của Phúc</p>
+        <p id="subtitle"><span class="dot"></span>Bản sao AI của Phúc</p>
       </div>
       <button class="icon-btn" id="themeBtn" title="Đổi giao diện sáng/tối">🌙</button>
       <button class="reset-btn" id="newBtn" title="Xoá toàn bộ tin nhắn và bắt đầu lại">🔄 Làm mới</button>
+      <button class="icon-btn" id="logoutBtn" title="Đăng xuất">🚪</button>
     </header>
 
     <div id="messages"></div>
@@ -220,10 +250,25 @@
       <button type="submit" id="send" aria-label="Gửi">➤</button>
     </form>
     <div class="footer">PHUCS là AI bản sao của Phúc — nói gì sai đừng trách Phúc thật =)))</div>
+
+    <!-- Màn hình đăng nhập -->
+    <div class="login" id="loginView">
+      <form class="login-card" id="loginForm">
+        <div class="avatar big">P</div>
+        <h2>PHUCS</h2>
+        <p class="login-sub">Bản sao AI của Phúc — đăng nhập để chat</p>
+        <input id="loginUser" placeholder="Tên đăng nhập" autocomplete="username" autocapitalize="none" required />
+        <input id="loginPass" type="password" placeholder="Mật khẩu" autocomplete="current-password" required />
+        <button type="submit" id="loginBtn">Đăng nhập</button>
+        <div class="login-error" id="loginError"></div>
+        <p class="login-note">Chưa có tài khoản? Nhắn Phúc xin nha.<br />🔒 Tin nhắn của bạn riêng tư với người dùng khác, nhưng Phúc (admin) có thể xem lại.</p>
+      </form>
+    </div>
+    <div class="login" id="loadingView"><div class="typing"><span></span><span></span><span></span></div></div>
   </div>
 
   <script>
-    const STORAGE_KEY = "phucs-chat";
+    let me = null; // người đang đăng nhập
     const GREETING = "Ê, tới rùi hả\n---\nNói gì nói lẹ đi =)))";
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // Tách câu trả lời thành nhiều tin nhắn (ngăn cách bằng dòng "---")
@@ -317,14 +362,14 @@
       return row;
     }
 
-    function addError(text, retryText) {
+    function addError(text, retryText, retryFn) {
       const div = document.createElement("div");
       div.className = "error-msg";
       div.textContent = "⚠️ " + text;
-      if (retryText) {
+      if (retryText || retryFn) {
         const b = document.createElement("button");
         b.textContent = "Thử lại";
-        b.onclick = () => { div.remove(); send(retryText); };
+        b.onclick = () => { div.remove(); retryFn ? retryFn() : send(retryText); };
         div.appendChild(b);
       }
       messagesEl.appendChild(div);
@@ -351,7 +396,7 @@
       const userRows = messagesEl.querySelectorAll(".row.user");
       const last = userRows[userRows.length - 1];
       while (last && last.nextSibling) last.nextSibling.remove();
-      requestReply();
+      requestReply({ regenerate: true });
     }
 
     function toast(text) {
@@ -362,11 +407,87 @@
       setTimeout(() => t.classList.remove("show"), 1800);
     }
 
-    // ---- Lưu lịch sử trên trình duyệt ----
-    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-50))); }
-    function load() {
-      try { history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { history = []; }
+    // ---- Gọi API server ----
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: { "Content-Type": "application/json" },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && path !== "/api/auth") {
+        showLogin(data.error);
+      }
+      if (!res.ok) throw new Error(data.error || "Lỗi máy chủ (" + res.status + ")");
+      return data;
+    }
+
+    // ---- Đăng nhập / đăng xuất ----
+    const loginView = document.getElementById("loginView");
+    const loadingView = document.getElementById("loadingView");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+
+    function showLogin(msg) {
+      me = null;
+      loadingView.classList.remove("show");
+      loginView.classList.add("show");
+      loginError.textContent = msg && msg !== "Bạn cần đăng nhập" ? msg : "";
+      document.getElementById("loginUser").focus();
+    }
+
+    async function enterChat(user) {
+      if (user.role === "admin") { location.href = "/admin.html"; return; }
+      me = user;
+      document.getElementById("subtitle").innerHTML =
+        '<span class="dot"></span>Đang chat với <b></b>';
+      document.querySelector("#subtitle b").textContent = user.name;
+      loginView.classList.remove("show");
+      loadingView.classList.remove("show");
+      await load();
+      input.focus();
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("loginBtn");
+      btn.disabled = true;
+      loginError.textContent = "";
+      try {
+        const data = await api("/api/auth", {
+          method: "POST",
+          body: {
+            username: document.getElementById("loginUser").value,
+            password: document.getElementById("loginPass").value,
+          },
+        });
+        document.getElementById("loginPass").value = "";
+        await enterChat(data.user);
+      } catch (err) {
+        loginError.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      if (!confirm("Đăng xuất?")) return;
+      await api("/api/auth", { method: "DELETE" }).catch(() => {});
+      history = [];
       messagesEl.innerHTML = "";
+      showLogin();
+    };
+
+    // ---- Lịch sử chat (lưu trên server, theo tài khoản) ----
+    async function load() {
+      messagesEl.innerHTML = "";
+      try {
+        const data = await api("/api/history");
+        history = data.messages || [];
+      } catch (err) {
+        history = [];
+        if (me) addError("Không tải được lịch sử: " + err.message);
+      }
       showModel(GREETING);
       history.forEach((m) => (m.role === "model" ? showModel(m.text) : addMessage("user", m.text)));
       suggestions.style.display = history.length ? "none" : "flex";
@@ -383,23 +504,17 @@
       history.push({ role: "user", text });
       input.value = "";
       input.style.height = "auto";
-      await requestReply();
+      await requestReply({ message: text });
     }
 
-    // Gọi AI để trả lời tin nhắn cuối cùng trong history
-    async function requestReply() {
+    // Gọi AI: body = { message } (tin mới) hoặc { regenerate: true } (trả lời lại)
+    async function requestReply(body) {
       sendBtn.disabled = true;
       const typing = addTyping();
 
       try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history }),
-        });
-        const data = await res.json().catch(() => ({}));
+        const data = await api("/api/chat", { method: "POST", body });
         typing.remove();
-        if (!res.ok) throw new Error(data.error || "Lỗi máy chủ (" + res.status + ")");
         const parts = splitReply(data.reply);
         for (let i = 0; i < parts.length; i++) {
           if (i > 0) {
@@ -410,16 +525,19 @@
           addMessage("model", parts[i]);
         }
         history.push({ role: "model", text: data.reply });
-        save();
         renderRegen();
       } catch (err) {
         typing.remove();
-        const text = history.pop()?.text || "";
-        save();
-        // Bỏ bong bóng tin nhắn vừa gửi để bấm "Thử lại" không bị trùng
-        const rows = messagesEl.querySelectorAll(".row.user");
-        rows[rows.length - 1]?.remove();
-        addError(err.message, text);
+        if (!me) return; // bị đăng xuất → đã hiện màn hình đăng nhập
+        if (body.regenerate) {
+          addError(err.message, null, () => requestReply({ regenerate: true }));
+        } else {
+          // Bỏ bong bóng tin nhắn vừa gửi để bấm "Thử lại" không bị trùng
+          history.pop();
+          const rows = messagesEl.querySelectorAll(".row.user");
+          rows[rows.length - 1]?.remove();
+          addError(err.message, body.message);
+        }
       } finally {
         sendBtn.disabled = false;
         input.focus();
@@ -438,11 +556,16 @@
       b.addEventListener("click", () => send(b.textContent))
     );
 
-    document.getElementById("newBtn").onclick = () => {
+    document.getElementById("newBtn").onclick = async () => {
       if (sendBtn.disabled) return;
       if (history.length && !confirm("Xoá toàn bộ tin nhắn và bắt đầu lại?")) return;
-      history = []; save(); load();
-      toast("Đã làm mới cuộc trò chuyện ✨");
+      try {
+        await api("/api/history", { method: "DELETE" });
+        await load();
+        toast("Đã làm mới cuộc trò chuyện ✨");
+      } catch (err) {
+        toast("⚠️ " + err.message);
+      }
       input.focus();
     };
 
@@ -455,7 +578,11 @@
     themeBtn.onclick = () => applyTheme(!document.body.classList.contains("dark"));
     applyTheme(localStorage.getItem("phucs-theme") === "dark");
 
-    load();
+    // ---- Khởi động: kiểm tra đã đăng nhập chưa ----
+    loadingView.classList.add("show");
+    api("/api/auth")
+      .then((d) => (d.user ? enterChat(d.user) : showLogin()))
+      .catch(() => showLogin("Không kết nối được server"));
   </script>
 </body>
 </html>

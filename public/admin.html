@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>PHUCS — Quản lý</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='50' fill='%237fb3a6'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>P</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ef; --card: #fffdf9; --primary: #7fb3a6; --primary-dark: #5e978a;
+      --user: #dcebe6; --bot: #f1ede4; --text: #3d4441; --muted: #8a918d; --border: #e7e2d8;
+      --danger: #c0604a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Nunito", system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    button, input { font: inherit; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .avatar {
+      width: 44px; height: 44px; border-radius: 50%; color: white; font-weight: 800; font-size: 20px;
+      background: linear-gradient(135deg, #7fb3a6, #b9d3a8); display: grid; place-items: center; flex-shrink: 0;
+    }
+    header h1 { font-size: 20px; font-weight: 800; flex: 1; }
+    header h1 small { display: block; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .btn {
+      border: 1px solid var(--primary); background: transparent; color: var(--primary-dark);
+      border-radius: 10px; padding: 7px 12px; cursor: pointer; font-weight: 700; font-size: 13px; white-space: nowrap;
+    }
+    .btn:hover { background: var(--user); }
+    .btn.solid { background: var(--primary); color: white; border-color: var(--primary); }
+    .btn.solid:hover { background: var(--primary-dark); }
+    .btn.danger { border-color: #e2b3a7; color: var(--danger); }
+    .btn.danger:hover { background: #fbe9e4; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; }
+    .grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    h2 { font-size: 16px; font-weight: 800; margin-bottom: 12px; }
+    .create { display: grid; gap: 8px; margin-bottom: 18px; }
+    .create input, .login input {
+      width: 100%; font-size: 14px; color: var(--text); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; outline: none;
+    }
+    .create input:focus, .login input:focus { border-color: var(--primary); }
+    .row2 { display: flex; gap: 8px; }
+    .row2 input { flex: 1; min-width: 0; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .msg-ok { color: var(--primary-dark); font-size: 13px; min-height: 18px; }
+    .msg-err { color: var(--danger); font-size: 13px; min-height: 18px; }
+    .users { display: flex; flex-direction: column; gap: 8px; }
+    .user {
+      border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .user:hover { border-color: var(--primary); }
+    .user.active { border-color: var(--primary); background: var(--user); }
+    .user .top { display: flex; justify-content: space-between; gap: 8px; }
+    .user b { font-weight: 800; }
+    .user .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: #fbe9e4; color: var(--danger); font-weight: 700; }
+    .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 10px; }
+    .detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .detail-head h2 { margin: 0; flex: 1; min-width: 150px; }
+    .chat {
+      background: var(--bg); border-radius: 14px; padding: 14px; height: 60vh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .bubble { max-width: 80%; padding: 8px 12px; border-radius: 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+    .bubble.user { align-self: flex-end; background: var(--user); border-bottom-right-radius: 4px; }
+    .bubble.model { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .time { font-size: 11px; color: var(--muted); }
+    .time.user { align-self: flex-end; }
+    .day { align-self: center; font-size: 12px; color: var(--muted); background: var(--card); padding: 2px 10px; border-radius: 999px; margin: 6px 0; }
+    .login { max-width: 340px; margin: 12vh auto 0; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; }
+    .login .avatar { width: 64px; height: 64px; font-size: 30px; }
+    .login .btn { width: 100%; padding: 10px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Đăng nhập admin -->
+  <form class="login hidden" id="loginView">
+    <div class="avatar">P</div>
+    <h2 style="margin:0">PHUCS — Quản lý</h2>
+    <p class="hint">Đăng nhập bằng tài khoản admin</p>
+    <input id="lu" placeholder="Tên đăng nhập admin" autocomplete="username" autocapitalize="none" required />
+    <input id="lp" type="password" placeholder="Mật khẩu admin" autocomplete="current-password" required />
+    <button class="btn solid" type="submit">Đăng nhập</button>
+    <div class="msg-err" id="loginErr"></div>
+  </form>
+
+  <!-- Trang quản lý -->
+  <div class="wrap hidden" id="adminView">
+    <header>
+      <div class="avatar">P</div>
+      <h1>Quản lý PHUCS<small>Tạo tài khoản cho bạn bè & xem tin nhắn</small></h1>
+      <a class="btn" href="/" target="_blank">Mở trang chat ↗</a>
+      <button class="btn" id="logoutBtn">Đăng xuất</button>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>➕ Tạo tài khoản mới</h2>
+        <form class="create" id="createForm">
+          <input id="cName" placeholder="Tên hiển thị (vd: Tuấn Béo)" maxlength="40" />
+          <input id="cUser" placeholder="Tên đăng nhập (vd: tuanbeo)" autocapitalize="none" required />
+          <div class="row2">
+            <input id="cPass" placeholder="Mật khẩu" required />
+            <button type="button" class="btn" id="genBtn" title="Tạo mật khẩu ngẫu nhiên">🎲</button>
+          </div>
+          <button class="btn solid" type="submit">Tạo tài khoản</button>
+          <div class="hint">Tên đăng nhập: chữ thường không dấu, số, dấu . _ - (3–30 ký tự)</div>
+          <div class="msg-ok" id="createOk"></div>
+          <div class="msg-err" id="createErr"></div>
+        </form>
+
+        <h2>👥 Tài khoản (<span id="count">0</span>) <button class="btn" id="refreshBtn" style="float:right;padding:3px 9px">↻</button></h2>
+        <div class="users" id="users"><div class="empty">Đang tải…</div></div>
+      </div>
+
+      <div class="card" id="detail">
+        <div class="empty">👈 Chọn một tài khoản để xem tin nhắn</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let users = [];
+    let selected = null;
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: { "Content-Type": "application/json" },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && path !== "/api/auth") showLogin("Phiên đăng nhập hết hạn");
+      if (!res.ok) throw new Error(data.error || "Lỗi " + res.status);
+      return data;
+    }
+
+    const fmtTime = (ts) => ts ? new Date(ts).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "—";
+    const fmtDay = (ts) => new Date(ts).toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+
+    // ---------- Đăng nhập ----------
+    function showLogin(msg) {
+      $("adminView").classList.add("hidden");
+      $("loginView").classList.remove("hidden");
+      $("loginErr").textContent = msg || "";
+    }
+    function showAdmin() {
+      $("loginView").classList.add("hidden");
+      $("adminView").classList.remove("hidden");
+      loadUsers();
+    }
+    $("loginView").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginErr").textContent = "";
+      try {
+        const d = await api("/api/auth", { method: "POST", body: { username: $("lu").value, password: $("lp").value } });
+        if (d.user.role !== "admin") {
+          await api("/api/auth", { method: "DELETE" });
+          throw new Error("Tài khoản này không phải admin");
+        }
+        $("lp").value = "";
+        showAdmin();
+      } catch (err) { $("loginErr").textContent = err.message; }
+    });
+    $("logoutBtn").onclick = async () => {
+      await api("/api/auth", { method: "DELETE" }).catch(() => {});
+      showLogin();
+    };
+
+    // ---------- Danh sách tài khoản ----------
+    async function loadUsers() {
+      try {
+        const d = await api("/api/admin?action=users");
+        users = d.users;
+        renderUsers();
+        if (selected && !users.find((u) => u.username === selected)) {
+          selected = null;
+          $("detail").innerHTML = '<div class="empty">👈 Chọn một tài khoản để xem tin nhắn</div>';
+        }
+      } catch (err) {
+        $("users").innerHTML = "";
+        const div = document.createElement("div");
+        div.className = "msg-err"; div.textContent = err.message;
+        $("users").appendChild(div);
+      }
+    }
+
+    function renderUsers() {
+      $("count").textContent = users.length;
+      const box = $("users");
+      box.innerHTML = "";
+      if (!users.length) { box.innerHTML = '<div class="empty">Chưa có tài khoản nào. Tạo ở trên nha!</div>'; return; }
+      users
+        .slice()
+        .sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0))
+        .forEach((u) => {
+          const el = document.createElement("div");
+          el.className = "user" + (u.username === selected ? " active" : "");
+          el.innerHTML = `
+            <div class="top"><b></b><span></span></div>
+            <div class="meta"></div>`;
+          el.querySelector("b").textContent = u.name;
+          if (u.disabled) { const t = el.querySelector(".top span"); t.className = "tag"; t.textContent = "Đã khoá"; }
+          el.querySelector(".meta").textContent =
+            `@${u.username} · ${u.messages} tin · hôm nay ${u.today} · hoạt động ${fmtTime(u.lastActive)}`;
+          el.onclick = () => selectUser(u.username);
+          box.appendChild(el);
+        });
+    }
+
+    // ---------- Tạo tài khoản ----------
+    function randomPass() {
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+      const arr = crypto.getRandomValues(new Uint32Array(8));
+      return Array.from(arr, (n) => chars[n % chars.length]).join("");
+    }
+    $("genBtn").onclick = () => { $("cPass").value = randomPass(); };
+
+    $("createForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("createOk").textContent = ""; $("createErr").textContent = "";
+      const username = $("cUser").value.trim().toLowerCase();
+      const password = $("cPass").value;
+      const name = $("cName").value.trim() || username;
+      try {
+        await api("/api/admin", { method: "POST", body: { action: "create", username, password, name } });
+        const info = `Link: ${location.origin}\nTài khoản: ${username}\nMật khẩu: ${password}`;
+        $("createOk").textContent = `✅ Đã tạo "${name}". Thông tin đăng nhập đã được copy — dán gửi cho bạn ấy nha!`;
+        navigator.clipboard?.writeText(info).catch(() => {});
+        $("createForm").reset();
+        await loadUsers();
+      } catch (err) { $("createErr").textContent = err.message; }
+    });
+
+    // ---------- Chi tiết 1 tài khoản ----------
+    async function selectUser(username) {
+      selected = username;
+      renderUsers();
+      const u = users.find((x) => x.username === username);
+      const box = $("detail");
+      box.innerHTML = `
+        <div class="detail-head">
+          <h2></h2>
+          <button class="btn" data-a="refresh">↻ Tải lại</button>
+          <button class="btn" data-a="reset">🔑 Đổi mật khẩu</button>
+          <button class="btn" data-a="toggle"></button>
+          <button class="btn danger" data-a="clear">🧹 Xoá chat</button>
+          <button class="btn danger" data-a="delete">🗑️ Xoá tài khoản</button>
+        </div>
+        <div class="chat" id="chat"><div class="empty">Đang tải…</div></div>`;
+      box.querySelector("h2").textContent = `${u.name} (@${u.username})`;
+      box.querySelector('[data-a="toggle"]').textContent = u.disabled ? "🔓 Mở khoá" : "🔒 Khoá";
+      box.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => doAction(b.dataset.a, u)));
+      await loadChat(username);
+    }
+
+    async function loadChat(username) {
+      const chat = $("chat");
+      try {
+        const d = await api("/api/admin?action=chat&u=" + encodeURIComponent(username));
+        if (selected !== username) return;
+        chat.innerHTML = "";
+        if (!d.messages.length) { chat.innerHTML = '<div class="empty">Chưa có tin nhắn nào</div>'; return; }
+        let lastDay = "";
+        d.messages.forEach((m) => {
+          if (m.ts) {
+            const day = fmtDay(m.ts);
+            if (day !== lastDay) {
+              const dd = document.createElement("div"); dd.className = "day"; dd.textContent = day;
+              chat.appendChild(dd); lastDay = day;
+            }
+          }
+          const b = document.createElement("div");
+          b.className = "bubble " + (m.role === "model" ? "model" : "user");
+          b.textContent = m.role === "model" ? m.text.replace(/^\s*---\s*$/gm, "").replace(/\n{2,}/g, "\n") : m.text;
+          chat.appendChild(b);
+          const t = document.createElement("div");
+          t.className = "time " + (m.role === "model" ? "model" : "user");
+          t.textContent = (m.role === "model" ? "PHUCS · " : "") + (m.ts ? new Date(m.ts).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "");
+          chat.appendChild(t);
+        });
+        chat.scrollTop = chat.scrollHeight;
+      } catch (err) {
+        chat.innerHTML = "";
+        const e = document.createElement("div"); e.className = "msg-err"; e.textContent = err.message;
+        chat.appendChild(e);
+      }
+    }
+
+    async function doAction(action, u) {
+      try {
+        if (action === "refresh") { await loadUsers(); return selectUser(u.username); }
+        if (action === "reset") {
+          const p = prompt(`Mật khẩu mới cho ${u.name} (để trống = tạo ngẫu nhiên):`);
+          if (p === null) return;
+          const password = p.trim() || randomPass();
+          await api("/api/admin", { method: "POST", body: { action, username: u.username, password } });
+          navigator.clipboard?.writeText(`Tài khoản: ${u.username}\nMật khẩu mới: ${password}`).catch(() => {});
+          alert(`Đã đổi mật khẩu!\nTài khoản: ${u.username}\nMật khẩu mới: ${password}\n\n(Đã copy, ${u.name} sẽ bị đăng xuất khỏi các máy cũ)`);
+        }
+        if (action === "toggle") {
+          await api("/api/admin", { method: "POST", body: { action, username: u.username } });
+        }
+        if (action === "clear") {
+          if (!confirm(`Xoá toàn bộ tin nhắn của ${u.name}?`)) return;
+          await api("/api/admin", { method: "POST", body: { action, username: u.username } });
+        }
+        if (action === "delete") {
+          if (!confirm(`Xoá HẲN tài khoản ${u.name} và toàn bộ tin nhắn? Không khôi phục được!`)) return;
+          await api("/api/admin", { method: "POST", body: { action, username: u.username } });
+          selected = null;
+          $("detail").innerHTML = '<div class="empty">👈 Chọn một tài khoản để xem tin nhắn</div>';
+          return loadUsers();
+        }
+        await loadUsers();
+        selectUser(u.username);
+      } catch (err) { alert("⚠️ " + err.message); }
+    }
+
+    $("refreshBtn").onclick = loadUsers;
+
+    // ---------- Khởi động ----------
+    api("/api/auth")
+      .then((d) => (d.user?.role === "admin" ? showAdmin() : showLogin()))
+      .catch(() => showLogin("Không kết nối được server"));
+  </script>
+</body>
+</html>
